@@ -1,63 +1,111 @@
 name: ios-ipa
 
-# Turns ios/PhoneBox into a downloadable .ipa on a free GitHub-hosted macOS runner,
-# so no Mac is needed locally. Two ways to use it:
+# Builds the experimental iOS companion of ersinkoc/phonebox into an unsigned .ipa
+# on a free GitHub-hosted macOS runner, then publishes it as a GitHub Release.
 #
-#   1. Push to main (or run it manually)  -> phonebox-ios-ipa-unsigned artifact
-#      An unsigned IPA; re-sign it for your own Apple ID with Sideloadly / AltStore.
-#   2. Set the signing secrets below and run it manually with sign = true
-#      -> phonebox-ios-ipa-signed artifact, installable as-is on registered devices.
+# Unlike the first version of this workflow it does NOT build the copy committed in
+# this repository: it clones upstream, so a new upstream revision only needs a run,
+# not a 700-file sync. The release is created with the workflow's own GITHUB_TOKEN,
+# so no personal access token is needed.
 #
-# Signing secrets (Settings > Secrets and variables > Actions):
-#   BUILD_CERTIFICATE_BASE64     base64 of a .p12 (Apple Development certificate + key)
-#   P12_PASSWORD                 password of that .p12
-#   PROVISIONING_PROFILE_BASE64  base64 of the .mobileprovision for net.oxog.phonebox.ios
-#   TEAM_ID                      your 10-character team id
-#   KEYCHAIN_PASSWORD            optional, any string; a random one is used when unset
+#   Run it: Actions > ios-ipa > Run workflow
+#   Output: Releases > v<version> > PhoneBox-<version>-unsigned.ipa
+#
+# The IPA is unsigned: re-sign it with your own Apple ID (Sideloadly / AltStore)
+# before installing.
 
 on:
   workflow_dispatch:
     inputs:
-      sign:
-        description: "Build a signed IPA (needs the signing secrets)"
+      version:
+        description: "IPA version (MARKETING_VERSION), e.g. 0.1.2"
+        required: false
+        default: "0.1.2"
+      upstream_ref:
+        description: "Upstream branch, tag or commit to build (empty = main)"
+        required: false
+        default: "main"
+      publish:
+        description: "Create a GitHub Release with the IPA"
         type: boolean
-        default: false
+        default: true
   push:
     branches: [main]
     paths:
-      - "ios/**"
-      - "android/app/src/main/assets/www/**"
       - ".github/workflows/ios-ipa.yml"
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: ios-ipa-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  unsigned:
-    name: Unsigned IPA
+  ipa:
+    name: Build the IPA from upstream
     runs-on: macos-15
-    timeout-minutes: 40
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out this repository
+        uses: actions/checkout@v4
 
       - name: Show the toolchain
         run: |
           xcodebuild -version
           sw_vers
 
+      - name: Clone upstream PhoneBox
+        run: |
+          set -eu
+          ref="${{ inputs.upstream_ref }}"
+          [ -n "$ref" ] || ref=main
+          git clone --depth 50 --branch "$ref" https://github.com/ersinkoc/phonebox.git upstream 2>/dev/null \
+            || { git clone --filter=blob:none https://github.com/ersinkoc/phonebox.git upstream && git -C upstream checkout "$ref"; }
+          sha="$(git -C upstream rev-parse --short HEAD)"
+          date="$(git -C upstream log -1 --format=%cd --date=short)"
+          echo "UPSTREAM_SHA=$sha" >> "$GITHUB_ENV"
+          echo "UPSTREAM_DATE=$date" >> "$GITHUB_ENV"
+          echo "upstream $sha ($date)"
+          git -C upstream log -1 --format='%s'
+
+      - name: Set the IPA version
+        run: |
+          set -eu
+          v="${{ inputs.version }}"
+          [ -n "$v" ] || v=0.1.2
+          echo "IPA_VERSION=$v" >> "$GITHUB_ENV"
+          python3 - "$v" <<'PY'
+          import re, sys
+          v = sys.argv[1]
+          path = "upstream/ios/PhoneBox/project.yml"
+          text = open(path).read()
+          for key in ("CFBundleShortVersionString", "MARKETING_VERSION"):
+              text = re.sub(rf'{key}: "[^"]*"', f'{key}: "{v}"', text, count=1)
+          text = re.sub(r'CFBundleVersion: "[^"]*"', 'CFBundleVersion: "1"', text, count=1)
+          text = re.sub(r'CURRENT_PROJECT_VERSION: "[^"]*"', 'CURRENT_PROJECT_VERSION: "1"', text, count=1)
+          if "ASSETCATALOG_COMPILER_APPICON_NAME" not in text:
+              anchor = "        PRODUCT_BUNDLE_IDENTIFIER: net.oxog.phonebox.ios\n"
+              text = text.replace(anchor, anchor + "        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon\n", 1)
+          open(path, "w").write(text)
+          print(f"version -> {v}")
+          PY
+          grep -E "CFBundleShortVersionString|MARKETING_VERSION|ASSETCATALOG" upstream/ios/PhoneBox/project.yml
+
       - name: Install XcodeGen
         run: brew install xcodegen
 
       - name: Pairing and proxy unit tests
-        run: swift test --package-path ios/PhoneBox/PhoneBoxKit
+        run: swift test --package-path upstream/ios/PhoneBox/PhoneBoxKit
 
       - name: Generate the Xcode project
-        working-directory: ios/PhoneBox
+        working-directory: upstream/ios/PhoneBox
         run: xcodegen generate
 
       - name: Build Release for a device (unsigned)
-        working-directory: ios/PhoneBox
+        working-directory: upstream/ios/PhoneBox
         run: |
+          set -eu
           xcodebuild \
             -project PhoneBox.xcodeproj \
             -scheme PhoneBox \
@@ -71,7 +119,7 @@ jobs:
             build
 
       - name: Package Payload into an .ipa
-        working-directory: ios/PhoneBox
+        working-directory: upstream/ios/PhoneBox
         run: |
           set -eu
           app="build/Build/Products/Release-iphoneos/PhoneBox.app"
@@ -80,116 +128,75 @@ jobs:
           test -f "$app/PanelShim.js"
           test -f "$app/www/index.html"
           test -f "$app/www/main.js"
-          test -f "$app/www/widgets/basic.js"
           test -f "$app/www/style.css"
+          test -f "$app/Assets.car"
           rm -rf Payload dist
           mkdir -p Payload dist
           cp -R "$app" Payload/
-          zip -qry "dist/PhoneBox-unsigned.ipa" Payload
+          out="dist/PhoneBox-${IPA_VERSION}-unsigned.ipa"
+          zip -qry "$out" Payload
           rm -rf Payload
+          echo "--- bundle"
           lipo -info "$app/PhoneBox"
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Info.plist"
           /usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$app/Info.plist"
-          ls -lh dist
+          echo "--- ipa"
+          ls -lh "$out"
+          shasum -a 256 "$out" | tee dist/SHA256.txt
 
-      - uses: actions/upload-artifact@v4
+      - name: Write the release notes
+        run: |
+          set -eu
+          ipa="upstream/ios/PhoneBox/dist/PhoneBox-${IPA_VERSION}-unsigned.ipa"
+          size="$(du -h "$ipa" | cut -f1 | tr -d ' ')"
+          sum="$(cut -d' ' -f1 upstream/ios/PhoneBox/dist/SHA256.txt)"
+          {
+            echo "**PhoneBox iOS ${IPA_VERSION}（unsigned / 未签名，experimental）**"
+            echo
+            echo "由 \`.github/workflows/ios-ipa.yml\` 在 GitHub 的 macOS runner 上从上游源码编译，未做任何签名。"
+            echo
+            echo "| 项目 | 值 |"
+            echo "|---|---|"
+            echo "| 上游提交 | [\`${UPSTREAM_SHA}\`](https://github.com/ersinkoc/phonebox/commit/${UPSTREAM_SHA})（${UPSTREAM_DATE}） |"
+            echo "| 版本 | ${IPA_VERSION} |"
+            echo "| Bundle ID | \`net.oxog.phonebox.ios\` |"
+            echo "| 系统 | iPhone / iPad，iOS 15.0+ |"
+            echo "| 体积 | ${size} |"
+            echo "| SHA-256 | \`${sum}\` |"
+            echo
+            echo "### 上游变更（最近提交）"
+            echo
+            git -C upstream log --format='- %s' -n 30
+            echo
+            echo "### 安装"
+            echo
+            echo "1. Sideloadly 拖入本 IPA，填自己的 Apple ID，Start"
+            echo "2. 手机：设置 → 通用 → VPN与设备管理 → 开发者 App → 信任"
+            echo "3. 免费 Apple ID 的证书 7 天过期，到期重签即可，App 数据不丢"
+            echo
+            echo "这是 MIT 项目 [ersinkoc/phonebox](https://github.com/ersinkoc/phonebox) 的自编译副本，非官方发布。"
+          } > "$RUNNER_TEMP/notes.md"
+          cat "$RUNNER_TEMP/notes.md"
+
+      - name: Upload the IPA as a workflow artifact
+        uses: actions/upload-artifact@v4
         with:
-          name: phonebox-ios-ipa-unsigned
-          path: ios/PhoneBox/dist/*.ipa
+          name: PhoneBox-${{ env.IPA_VERSION }}-unsigned
+          path: |
+            upstream/ios/PhoneBox/dist/*.ipa
+            upstream/ios/PhoneBox/dist/SHA256.txt
           if-no-files-found: error
           retention-days: 30
 
-  signed:
-    name: Signed IPA
-    if: github.event_name == 'workflow_dispatch' && inputs.sign
-    runs-on: macos-15
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Show the toolchain
-        run: xcodebuild -version
-
-      - name: Install XcodeGen
-        run: brew install xcodegen
-
-      - name: Generate the Xcode project
-        working-directory: ios/PhoneBox
-        run: xcodegen generate
-
-      - name: Import the signing certificate
-        env:
-          BUILD_CERTIFICATE_BASE64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
-          P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
-          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
-        run: |
-          set -eu
-          keychain="$RUNNER_TEMP/build.keychain-db"
-          echo "$BUILD_CERTIFICATE_BASE64" | base64 --decode > "$RUNNER_TEMP/cert.p12"
-          security create-keychain -p "${KEYCHAIN_PASSWORD:-phonebox}" "$keychain"
-          security set-keychain-settings -lut 21600 "$keychain"
-          security unlock-keychain -p "${KEYCHAIN_PASSWORD:-phonebox}" "$keychain"
-          security import "$RUNNER_TEMP/cert.p12" -k "$keychain" -P "$P12_PASSWORD" -T /usr/bin/codesign
-          security set-key-partition-list -S apple-tool:,apple: -k "${KEYCHAIN_PASSWORD:-phonebox}" "$keychain"
-          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
-
-      - name: Import the provisioning profile
-        env:
-          PROVISIONING_PROFILE_BASE64: ${{ secrets.PROVISIONING_PROFILE_BASE64 }}
-        run: |
-          set -eu
-          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
-          name="$(mktemp -d)/profile.mobileprovision"
-          echo "$PROVISIONING_PROFILE_BASE64" | base64 --decode > "$name"
-          security cms -D -i "$name" > "$RUNNER_TEMP/profile.plist"
-          uuid="$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$RUNNER_TEMP/profile.plist")"
-          cp "$name" "$HOME/Library/MobileDevice/Provisioning Profiles/$uuid.mobileprovision"
-          echo "PROFILE_UUID=$uuid" >> "$GITHUB_ENV"
-
-      - name: Archive
-        working-directory: ios/PhoneBox
-        env:
-          TEAM_ID: ${{ secrets.TEAM_ID }}
-        run: |
-          xcodebuild \
-            -project PhoneBox.xcodeproj \
-            -scheme PhoneBox \
-            -configuration Release \
-            -sdk iphoneos \
-            -destination 'generic/platform=iOS' \
-            -archivePath build/PhoneBox.xcarchive \
-            DEVELOPMENT_TEAM="$TEAM_ID" \
-            CODE_SIGN_STYLE=Manual \
-            PROVISIONING_PROFILE_SPECIFIER="$PROFILE_UUID" \
-            archive
-
-      - name: Export the .ipa
-        working-directory: ios/PhoneBox
-        env:
-          TEAM_ID: ${{ secrets.TEAM_ID }}
-        run: |
-          cat > build/ExportOptions.plist <<PLIST
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0">
-          <dict>
-            <key>method</key><string>development</string>
-            <key>teamID</key><string>${TEAM_ID}</string>
-            <key>signingStyle</key><string>manual</string>
-            <key>stripSwiftSymbols</key><true/>
-            <key>compileBitcode</key><false/>
-          </dict>
-          </plist>
-          PLIST
-          xcodebuild -exportArchive \
-            -archivePath build/PhoneBox.xcarchive \
-            -exportOptionsPlist build/ExportOptions.plist \
-            -exportPath dist
-          ls -lh dist
-
-      - uses: actions/upload-artifact@v4
+      - name: Publish the GitHub Release
+        if: github.event_name == 'workflow_dispatch' && inputs.publish || github.event_name == 'push'
+        uses: softprops/action-gh-release@v2
         with:
-          name: phonebox-ios-ipa-signed
-          path: ios/PhoneBox/dist/*.ipa
-          if-no-files-found: error
-          retention-days: 30
+          tag_name: v${{ env.IPA_VERSION }}
+          name: PhoneBox ${{ env.IPA_VERSION }} — iOS 未签名 IPA
+          body_path: ${{ runner.temp }}/notes.md
+          files: upstream/ios/PhoneBox/dist/PhoneBox-${{ env.IPA_VERSION }}-unsigned.ipa
+          fail_on_unmatched_files: true
+          make_latest: "true"
