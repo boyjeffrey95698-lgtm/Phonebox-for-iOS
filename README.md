@@ -1,3 +1,21 @@
+> [!IMPORTANT]
+> **项目简介 / About this repository**
+>
+> 本仓库是我基于上游开源项目 **[ersinkoc/phonebox](https://github.com/ersinkoc/phonebox)**（作者 [ersinkoc](https://github.com/ersinkoc)，MIT License）修改而来的**个人副本**。**它不是官方仓库**，与原作者无关，也不是 GitHub 上的 Fork（代码为独立复制的副本）。
+>
+> **本仓库相对上游的改动：**
+> - 新增 [`.github/workflows/ios-ipa.yml`](.github/workflows/ios-ipa.yml)：在 GitHub Actions 的 macOS runner 上克隆上游源码，编译上游实验性的 iOS 客户端（`ios/PhoneBox`，SwiftUI + `WKWebView`），打包成**未签名 IPA**，并自动发布到本仓库的 [Releases](../../releases)。每次构建都直接拉取上游 `main`（也可以在 `upstream_ref` 里指定 tag 或 commit）。
+> - 新增 [`iOS-IPA-自动构建说明.md`](iOS-IPA-自动构建说明.md)：说明如何手动触发构建、发布新版本、在 iPhone 上重签安装。
+> - 仓库里其余的桌面端、Android 端、网页面板代码与上游保持一致；下方 README 为上游原文，其中的链接与下载地址均指向上游项目。
+>
+> **下载与安装：** 在本仓库 [Releases](../../releases) 页面下载 `PhoneBox-<版本>-unsigned.ipa`。IPA 未签名，需要先用 Sideloadly / AltStore 等工具以你自己的 Apple ID 重签，然后在手机上信任开发者证书才能打开。
+>
+> **发布新版本：** 仓库的 Actions → `ios-ipa` → Run workflow，填写 `version`（例如 `0.1.3`）即可，构建完成后会自动出现在 Releases 里。
+>
+> **当前最新构建：** [v0.1.2](https://github.com/boyjeffrey95698-lgtm/phonebox/releases/tag/v0.1.2)
+
+---
+
 <p align="center"><img src="agent/PhoneBox.Agent/phonebox.ico" width="72" alt="PhoneBox icon"></p>
 
 <h1 align="center">PhoneBox</h1>
