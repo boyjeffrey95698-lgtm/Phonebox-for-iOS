@@ -12,7 +12,7 @@
 >
 > **发布新版本：** 仓库的 Actions → `ios-ipa` → Run workflow，填写 `version`（例如 `0.1.3`）即可，构建完成后会自动出现在 Releases 里。
 >
-> **当前最新构建：** [v0.1.2](https://github.com/boyjeffrey95698-lgtm/phonebox/releases/tag/v0.1.2)
+> **当前最新构建：** [v0.1.3](https://github.com/boyjeffrey95698-lgtm/phonebox/releases/tag/v0.1.3)（基于上游 `1b8fb72`，2026-12-20）
 
 ---
 
