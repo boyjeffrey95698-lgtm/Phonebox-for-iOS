@@ -6,13 +6,16 @@
 > **本仓库相对上游的改动：**
 > - 新增 [`.github/workflows/ios-ipa.yml`](.github/workflows/ios-ipa.yml)：在 GitHub Actions 的 macOS runner 上克隆上游源码，编译上游实验性的 iOS 客户端（`ios/PhoneBox`，SwiftUI + `WKWebView`），打包成**未签名 IPA**，并自动发布到本仓库的 [Releases](../../releases)。每次构建都直接拉取上游 `main`（也可以在 `upstream_ref` 里指定 tag 或 commit）。
 > - 新增 [`iOS-IPA-自动构建说明.md`](iOS-IPA-自动构建说明.md)：说明如何手动触发构建、发布新版本、在 iPhone 上重签安装。
-> - 仓库里其余的桌面端、Android 端、网页面板代码与上游保持一致；下方 README 为上游原文，其中的链接与下载地址均指向上游项目。
+> - 内置**绝区零（ZZZ）主题**：由 [`tools/build-zzz-pages.py`](tools/build-zzz-pages.py) 从 [zaughterCoding/zzz-phonebox-style](https://github.com/zaughterCoding/zzz-phonebox-style)（MIT，固定提交 `adaa856d`）生成内嵌资源页面，再由 [`tools/apply-zzz-theme.py`](tools/apply-zzz-theme.py) 叠加到上游最新源码上，见 [`ZZZ主题说明.md`](ZZZ主题说明.md)。
+> - 仓库里的源码快照来自较早的上游版本；Actions 每次构建都会克隆上游最新 `main` 再打主题补丁。下方 README 为上游原文，其中的链接与下载地址均指向上游项目。
 >
 > **下载与安装：** 在本仓库 [Releases](../../releases) 页面下载 `PhoneBox-<版本>-unsigned.ipa`。IPA 未签名，需要先用 Sideloadly / AltStore 等工具以你自己的 Apple ID 重签，然后在手机上信任开发者证书才能打开。
 >
-> **发布新版本：** 仓库的 Actions → `ios-ipa` → Run workflow，填写 `version`（例如 `0.1.4`）即可，构建完成后会自动出现在 Releases 里。
+> **主题切换：** 手机端进入「所有页面」→ 顶部 **「主题 → 绝区零版」**；绝区零主页右上角 **「原版」** 切回。切回后原版页面布局不变。
 >
-> **当前最新构建：** [v0.1.4](https://github.com/boyjeffrey95698-lgtm/Phonebox-for-iOS/releases/tag/v0.1.4)（基于上游 `60c56842`，2026-12-23）
+> **发布新版本：** 仓库的 Actions → `ios-ipa` → Run workflow，填写 `version`（例如 `0.1.5`）即可，构建完成后会自动出现在 Releases 里。
+>
+> **当前最新构建：** [v0.1.5](https://github.com/boyjeffrey95698-lgtm/Phonebox-for-iOS/releases/tag/v0.1.5)（基于上游 `79b2bbd`，含绝区零主题，2026-12-24）
 
 ---
 
