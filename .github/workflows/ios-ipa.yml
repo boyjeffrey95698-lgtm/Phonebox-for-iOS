@@ -18,9 +18,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "IPA version (MARKETING_VERSION), e.g. 0.1.3"
+        description: "IPA version (MARKETING_VERSION), e.g. 0.1.4"
         required: false
-        default: "0.1.3"
+        default: "0.1.4"
       upstream_ref:
         description: "Upstream branch, tag or commit to build (empty = main)"
         required: false
@@ -73,7 +73,7 @@ jobs:
         run: |
           set -eu
           v="${{ inputs.version }}"
-          [ -n "$v" ] || v=0.1.3
+          [ -n "$v" ] || v=0.1.4
           echo "IPA_VERSION=$v" >> "$GITHUB_ENV"
           python3 - "$v" <<'PY'
           import re, sys
@@ -155,16 +155,16 @@ jobs:
           {
             echo "**PhoneBox iOS ${IPA_VERSION}（unsigned / 未签名，experimental）**"
             echo
-            echo "由 \`.github/workflows/ios-ipa.yml\` 在 GitHub 的 macOS runner 上从上游源码编译，未做任何签名。"
+            echo "由 `.github/workflows/ios-ipa.yml` 在 GitHub 的 macOS runner 上从上游源码编译，未做任何签名。"
             echo
             echo "| 项目 | 值 |"
             echo "|---|---|"
-            echo "| 上游提交 | [\`${UPSTREAM_SHA}\`](https://github.com/ersinkoc/phonebox/commit/${UPSTREAM_SHA})（${UPSTREAM_DATE}） |"
+            echo "| 上游提交 | [`${UPSTREAM_SHA}`](https://github.com/ersinkoc/phonebox/commit/${UPSTREAM_SHA})（${UPSTREAM_DATE}） |"
             echo "| 版本 | ${IPA_VERSION} |"
-            echo "| Bundle ID | \`net.oxog.phonebox.ios\` |"
+            echo "| Bundle ID | `net.oxog.phonebox.ios` |"
             echo "| 系统 | iPhone / iPad，iOS 15.0+ |"
             echo "| 体积 | ${size} |"
-            echo "| SHA-256 | \`${sum}\` |"
+            echo "| SHA-256 | `${sum}` |"
             echo
             echo "### 上游变更（最近提交）"
             echo
