@@ -5,8 +5,11 @@ name: ios-ipa
 #
 # Unlike the first version of this workflow it does NOT build the copy committed in
 # this repository: it clones upstream, so a new upstream revision only needs a run,
-# not a 700-file sync. The release is created with the workflow's own GITHUB_TOKEN,
-# so no personal access token is needed.
+# not a 700-file sync. After cloning, tools/build-zzz-pages.py builds the bundled
+# Zenless Zone Zero theme from its pinned upstream repository and
+# tools/apply-zzz-theme.py patches it into the panel without touching the rest of upstream.
+# The release is created with the workflow's own GITHUB_TOKEN, so no personal access
+# token is needed.
 #
 #   Run it: Actions > ios-ipa > Run workflow
 #   Output: Releases > v<version> > PhoneBox-<version>-unsigned.ipa
@@ -18,9 +21,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "IPA version (MARKETING_VERSION), e.g. 0.1.4"
+        description: "IPA version (MARKETING_VERSION), e.g. 0.1.5"
         required: false
-        default: "0.1.4"
+        default: "0.1.5"
       upstream_ref:
         description: "Upstream branch, tag or commit to build (empty = main)"
         required: false
@@ -69,11 +72,26 @@ jobs:
           echo "upstream $sha ($date)"
           git -C upstream log -1 --format='%s'
 
+      - name: Build and apply the bundled ZZZ theme
+        run: |
+          set -eu
+          git clone https://github.com/zaughterCoding/zzz-phonebox-style.git "$RUNNER_TEMP/zzz-theme"
+          git -C "$RUNNER_TEMP/zzz-theme" checkout adaa856d10912ddfbc96a2e0be066d32d8fecaf3
+          python3 -m venv "$RUNNER_TEMP/zzz-venv"
+          "$RUNNER_TEMP/zzz-venv/bin/pip" install -q pillow fonttools
+          "$RUNNER_TEMP/zzz-venv/bin/python" tools/build-zzz-pages.py \
+            --theme-src "$RUNNER_TEMP/zzz-theme" \
+            --output upstream/android/app/src/main/assets/www/zzz-pages.js
+          python3 tools/apply-zzz-theme.py upstream
+          grep -q "from './zzz-pages.js'" upstream/android/app/src/main/assets/www/main.js
+          grep -q "ovTheme" upstream/android/app/src/main/assets/www/index.html
+          echo "ZZZ theme applied (4 pages, inline assets, local theme switch)"
+
       - name: Set the IPA version
         run: |
           set -eu
           v="${{ inputs.version }}"
-          [ -n "$v" ] || v=0.1.4
+          [ -n "$v" ] || v=0.1.5
           echo "IPA_VERSION=$v" >> "$GITHUB_ENV"
           python3 - "$v" <<'PY'
           import re, sys
@@ -129,6 +147,8 @@ jobs:
           test -f "$app/www/index.html"
           test -f "$app/www/main.js"
           test -f "$app/www/style.css"
+          test -f "$app/www/zzz-pages.js"
+          grep -q "from './zzz-pages.js'" "$app/www/main.js"
           test -f "$app/Assets.car"
           rm -rf Payload dist
           mkdir -p Payload dist
@@ -155,7 +175,7 @@ jobs:
           {
             echo "**PhoneBox iOS ${IPA_VERSION}（unsigned / 未签名，experimental）**"
             echo
-            echo "由 \`.github/workflows/ios-ipa.yml\` 在 GitHub 的 macOS runner 上从上游源码编译，未做任何签名。"
+            echo "由 \`.github/workflows/ios-ipa.yml\` 在 GitHub 的 macOS runner 上从上游源码编译，并叠加内置的绝区零（ZZZ）主题，未做任何签名。"
             echo
             echo "| 项目 | 值 |"
             echo "|---|---|"
@@ -165,6 +185,13 @@ jobs:
             echo "| 系统 | iPhone / iPad，iOS 15.0+ |"
             echo "| 体积 | ${size} |"
             echo "| SHA-256 | \`${sum}\` |"
+            echo
+            echo "### 绝区零（ZZZ）主题"
+            echo
+            echo "- 手机端切换：在「所有页面」顶部点「主题 → 绝区零版」进入；绝区零主页右上角点「原版」返回。"
+            echo "- 包含 4 个全屏页面：ZZZ Home、额度、音像店、委托；字体、脚本与占位素材均已内嵌，不需要电脑上的 Python 桥接服务。"
+            echo "- 限制：无桥接时音像店显示离线模拟播放（没有声音）；私人 \`local-assets\` 未包含，使用主题自带的原创占位画；电量等级显示 \`--\`；建议横屏使用。"
+            echo "- 主题来源：[zaughterCoding/zzz-phonebox-style](https://github.com/zaughterCoding/zzz-phonebox-style)（MIT），许可证见本仓库 \`zzz-phonebox-style-LICENSE.md\`。"
             echo
             echo "### 上游变更（最近提交）"
             echo
@@ -195,7 +222,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.IPA_VERSION }}
-          name: PhoneBox ${{ env.IPA_VERSION }} — iOS 未签名 IPA
+          name: PhoneBox ${{ env.IPA_VERSION }} — iOS 未签名 IPA（含绝区零主题）
           body_path: ${{ runner.temp }}/notes.md
           files: upstream/ios/PhoneBox/dist/PhoneBox-${{ env.IPA_VERSION }}-unsigned.ipa
           fail_on_unmatched_files: true
