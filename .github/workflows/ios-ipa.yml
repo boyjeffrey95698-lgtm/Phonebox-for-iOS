@@ -51,7 +51,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - name: Check out this repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Show the toolchain
         run: |
@@ -211,7 +211,7 @@ jobs:
           cat "$RUNNER_TEMP/notes.md"
 
       - name: Upload the IPA as a workflow artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Phonebox-for-iOS-${{ env.IPA_VERSION }}-unsigned
           path: |
@@ -222,7 +222,7 @@ jobs:
 
       - name: Publish the GitHub Release
         if: github.event_name == 'workflow_dispatch' && inputs.publish || github.event_name == 'push'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ env.IPA_VERSION }}
           name: Phonebox for iOS ${{ env.IPA_VERSION }} — iOS 未签名 IPA（含绝区零主题）
