@@ -9,13 +9,13 @@
 > - 内置**绝区零（ZZZ）主题**：由 [`tools/build-zzz-pages.py`](tools/build-zzz-pages.py) 从 [zaughterCoding/zzz-phonebox-style](https://github.com/zaughterCoding/zzz-phonebox-style)（MIT，固定提交 `adaa856d`）生成内嵌资源页面，再由 [`tools/apply-zzz-theme.py`](tools/apply-zzz-theme.py) 叠加到上游最新源码上，见 [`ZZZ主题说明.md`](ZZZ主题说明.md)。
 > - 仓库里的源码快照来自较早的上游版本；Actions 每次构建都会克隆上游最新 `main` 再打主题补丁。下方 README 为上游原文，其中的链接与下载地址均指向上游项目。
 >
-> **下载与安装：** 在本仓库 [Releases](../../releases) 页面下载 `PhoneBox-<版本>-unsigned.ipa`。IPA 未签名，需要先用 Sideloadly / AltStore 等工具以你自己的 Apple ID 重签，然后在手机上信任开发者证书才能打开。
+> **下载与安装：** 在本仓库 [Releases](../../releases) 页面下载 `Phonebox-for-iOS-<版本>-unsigned.ipa`。IPA 未签名，需要先用 Sideloadly / AltStore 等工具以你自己的 Apple ID 重签，然后在手机上信任开发者证书才能打开。
 >
 > **主题切换：** 手机端进入「所有页面」→ 顶部 **「主题 → 绝区零版」**；绝区零主页右上角 **「原版」** 切回。切回后原版页面布局不变。
 >
-> **发布新版本：** 仓库的 Actions → `ios-ipa` → Run workflow，填写 `version`（例如 `0.1.5`）即可，构建完成后会自动出现在 Releases 里。
+> **发布新版本：** 仓库的 Actions → `ios-ipa` → Run workflow，填写 `version`（例如 `0.1.7`）即可，构建完成后会自动出现在 Releases 里。iPhone 桌面显示的应用名称为 **Phonebox for iOS**（GitHub 仓库名不允许空格，所以仓库地址使用连字符 `Phonebox-for-iOS`）。
 >
-> **当前最新构建：** [v0.1.5](https://github.com/boyjeffrey95698-lgtm/Phonebox-for-iOS/releases/tag/v0.1.5)（基于上游 `073f32a`，含绝区零主题，2026-12-24）
+> **当前最新构建：** [v0.1.7](https://github.com/boyjeffrey95698-lgtm/Phonebox-for-iOS/releases/tag/v0.1.7)（基于上游 `1d4a1d3`，应用名称 Phonebox for iOS，含绝区零主题，2026-12-24）
 
 ---
 
