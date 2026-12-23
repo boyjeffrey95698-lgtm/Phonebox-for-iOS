@@ -10,9 +10,9 @@
 >
 > **下载与安装：** 在本仓库 [Releases](../../releases) 页面下载 `PhoneBox-<版本>-unsigned.ipa`。IPA 未签名，需要先用 Sideloadly / AltStore 等工具以你自己的 Apple ID 重签，然后在手机上信任开发者证书才能打开。
 >
-> **发布新版本：** 仓库的 Actions → `ios-ipa` → Run workflow，填写 `version`（例如 `0.1.3`）即可，构建完成后会自动出现在 Releases 里。
+> **发布新版本：** 仓库的 Actions → `ios-ipa` → Run workflow，填写 `version`（例如 `0.1.4`）即可，构建完成后会自动出现在 Releases 里。
 >
-> **当前最新构建：** [v0.1.3](https://github.com/boyjeffrey95698-lgtm/phonebox/releases/tag/v0.1.3)（基于上游 `1b8fb72`，2026-12-20）
+> **当前最新构建：** [v0.1.4](https://github.com/boyjeffrey95698-lgtm/phonebox/releases/tag/v0.1.4)（基于上游 `60c56842`，2026-12-23）
 
 ---
 
