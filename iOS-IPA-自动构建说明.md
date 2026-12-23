@@ -8,10 +8,10 @@
 工作流**不再编译本仓库里那份 `ios/` 副本**，而是在 runner 上现拉上游代码：
 
 1. `git clone` 上游 `main`（也可以指定分支、tag 或 commit）
-2. 把 `MARKETING_VERSION` / `CFBundleShortVersionString` 改成要发的版本号
+2. 把 `MARKETING_VERSION` / `CFBundleShortVersionString` 改成要发的版本号，并把 `CFBundleDisplayName` 设为 `Phonebox for iOS`
 3. `swift test` 跑 PhoneBoxKit 的配对与代理单测
 4. `xcodegen` 生成工程 → `xcodebuild` 编 `iphoneos` Release（不签名）
-5. 把 `Payload/PhoneBox.app` 打成 `PhoneBox-<版本>-unsigned.ipa`，同时算 SHA-256
+5. 把 `Payload/PhoneBox.app` 打成 `Phonebox-for-iOS-<版本>-unsigned.ipa`，同时算 SHA-256
 6. 用工作流自带的 `GITHUB_TOKEN` 建 Release（`v<版本>`）并附上 IPA
 
 所以上游更新后只要跑一次工作流，不需要再把几百个文件同步进本仓库；本仓库里的 `ios/` 目录只是当初
@@ -34,7 +34,7 @@ Actions → `ios-ipa` → Run workflow：
 
 ## 产物在哪
 
-- Release：`https://github.com/<你>/phonebox/releases` —— 附件永久保存
+- Release：`https://github.com/boyjeffrey95698-lgtm/Phonebox-for-iOS/releases` —— 附件永久保存
 - Actions artifact：那次运行的页面底部，保留 30 天
 
 ## 装到 iPhone
@@ -56,7 +56,7 @@ xcodebuild -project PhoneBox.xcodeproj -scheme PhoneBox \
   -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
   -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
 mkdir -p Payload dist && cp -R build/Build/Products/Release-iphoneos/PhoneBox.app Payload/
-zip -qry dist/PhoneBox-unsigned.ipa Payload
+zip -qry dist/Phonebox-for-iOS-unsigned.ipa Payload
 ```
 
 需要直接装到自己的设备上时，用 Xcode 打开工程、选自己的 Team，Run 即可。
