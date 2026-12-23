@@ -1,5 +1,5 @@
 > [!IMPORTANT]
-> **项目简介 / About this repository**
+> **Phonebox for iOS — 项目简介 / About this repository**
 >
 > 本仓库是我基于上游开源项目 **[ersinkoc/phonebox](https://github.com/ersinkoc/phonebox)**（作者 [ersinkoc](https://github.com/ersinkoc)，MIT License）修改而来的**个人副本**。**它不是官方仓库**，与原作者无关，也不是 GitHub 上的 Fork（代码为独立复制的副本）。
 >
@@ -12,7 +12,7 @@
 >
 > **发布新版本：** 仓库的 Actions → `ios-ipa` → Run workflow，填写 `version`（例如 `0.1.4`）即可，构建完成后会自动出现在 Releases 里。
 >
-> **当前最新构建：** [v0.1.4](https://github.com/boyjeffrey95698-lgtm/phonebox/releases/tag/v0.1.4)（基于上游 `60c56842`，2026-12-23）
+> **当前最新构建：** [v0.1.4](https://github.com/boyjeffrey95698-lgtm/Phonebox-for-iOS/releases/tag/v0.1.4)（基于上游 `60c56842`，2026-12-23）
 
 ---
 
