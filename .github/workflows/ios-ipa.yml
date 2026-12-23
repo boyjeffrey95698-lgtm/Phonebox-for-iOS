@@ -12,7 +12,7 @@ name: ios-ipa
 # token is needed.
 #
 #   Run it: Actions > ios-ipa > Run workflow
-#   Output: Releases > v<version> > PhoneBox-<version>-unsigned.ipa
+#   Output: Releases > v<version> > Phonebox-for-iOS-<version>-unsigned.ipa
 #
 # The IPA is unsigned: re-sign it with your own Apple ID (Sideloadly / AltStore)
 # before installing.
@@ -21,9 +21,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "IPA version (MARKETING_VERSION), e.g. 0.1.5"
+        description: "IPA version (MARKETING_VERSION), e.g. 0.1.6"
         required: false
-        default: "0.1.5"
+        default: "0.1.6"
       upstream_ref:
         description: "Upstream branch, tag or commit to build (empty = main)"
         required: false
@@ -91,7 +91,7 @@ jobs:
         run: |
           set -eu
           v="${{ inputs.version }}"
-          [ -n "$v" ] || v=0.1.5
+          [ -n "$v" ] || v=0.1.6
           echo "IPA_VERSION=$v" >> "$GITHUB_ENV"
           python3 - "$v" <<'PY'
           import re, sys
@@ -100,15 +100,16 @@ jobs:
           text = open(path).read()
           for key in ("CFBundleShortVersionString", "MARKETING_VERSION"):
               text = re.sub(rf'{key}: "[^"]*"', f'{key}: "{v}"', text, count=1)
+          text = re.sub(r'CFBundleDisplayName: "[^"]*"', 'CFBundleDisplayName: "Phonebox for iOS"', text, count=1)
           text = re.sub(r'CFBundleVersion: "[^"]*"', 'CFBundleVersion: "1"', text, count=1)
           text = re.sub(r'CURRENT_PROJECT_VERSION: "[^"]*"', 'CURRENT_PROJECT_VERSION: "1"', text, count=1)
           if "ASSETCATALOG_COMPILER_APPICON_NAME" not in text:
               anchor = "        PRODUCT_BUNDLE_IDENTIFIER: net.oxog.phonebox.ios\n"
               text = text.replace(anchor, anchor + "        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon\n", 1)
           open(path, "w").write(text)
-          print(f"version -> {v}")
+          print(f"version -> {v}, display name -> Phonebox for iOS")
           PY
-          grep -E "CFBundleShortVersionString|MARKETING_VERSION|ASSETCATALOG" upstream/ios/PhoneBox/project.yml
+          grep -E "CFBundleShortVersionString|CFBundleDisplayName|MARKETING_VERSION|ASSETCATALOG" upstream/ios/PhoneBox/project.yml
 
       - name: Install XcodeGen
         run: brew install xcodegen
@@ -153,12 +154,13 @@ jobs:
           rm -rf Payload dist
           mkdir -p Payload dist
           cp -R "$app" Payload/
-          out="dist/PhoneBox-${IPA_VERSION}-unsigned.ipa"
+          out="dist/Phonebox-for-iOS-${IPA_VERSION}-unsigned.ipa"
           zip -qry "$out" Payload
           rm -rf Payload
           echo "--- bundle"
           lipo -info "$app/PhoneBox"
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$app/Info.plist"
           /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Info.plist"
           /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Info.plist"
           /usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$app/Info.plist"
@@ -169,11 +171,11 @@ jobs:
       - name: Write the release notes
         run: |
           set -eu
-          ipa="upstream/ios/PhoneBox/dist/PhoneBox-${IPA_VERSION}-unsigned.ipa"
+          ipa="upstream/ios/PhoneBox/dist/Phonebox-for-iOS-${IPA_VERSION}-unsigned.ipa"
           size="$(du -h "$ipa" | cut -f1 | tr -d ' ')"
           sum="$(cut -d' ' -f1 upstream/ios/PhoneBox/dist/SHA256.txt)"
           {
-            echo "**PhoneBox iOS ${IPA_VERSION}（unsigned / 未签名，experimental）**"
+            echo "**Phonebox for iOS ${IPA_VERSION}（unsigned / 未签名，experimental）**"
             echo
             echo "由 \`.github/workflows/ios-ipa.yml\` 在 GitHub 的 macOS runner 上从上游源码编译，并叠加内置的绝区零（ZZZ）主题，未做任何签名。"
             echo
@@ -181,6 +183,7 @@ jobs:
             echo "|---|---|"
             echo "| 上游提交 | [\`${UPSTREAM_SHA}\`](https://github.com/ersinkoc/phonebox/commit/${UPSTREAM_SHA})（${UPSTREAM_DATE}） |"
             echo "| 版本 | ${IPA_VERSION} |"
+            echo "| 应用名称 | Phonebox for iOS |"
             echo "| Bundle ID | \`net.oxog.phonebox.ios\` |"
             echo "| 系统 | iPhone / iPad，iOS 15.0+ |"
             echo "| 体积 | ${size} |"
@@ -210,7 +213,7 @@ jobs:
       - name: Upload the IPA as a workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: PhoneBox-${{ env.IPA_VERSION }}-unsigned
+          name: Phonebox-for-iOS-${{ env.IPA_VERSION }}-unsigned
           path: |
             upstream/ios/PhoneBox/dist/*.ipa
             upstream/ios/PhoneBox/dist/SHA256.txt
@@ -222,8 +225,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.IPA_VERSION }}
-          name: PhoneBox ${{ env.IPA_VERSION }} — iOS 未签名 IPA（含绝区零主题）
+          name: Phonebox for iOS ${{ env.IPA_VERSION }} — iOS 未签名 IPA（含绝区零主题）
           body_path: ${{ runner.temp }}/notes.md
-          files: upstream/ios/PhoneBox/dist/PhoneBox-${{ env.IPA_VERSION }}-unsigned.ipa
+          files: upstream/ios/PhoneBox/dist/Phonebox-for-iOS-${{ env.IPA_VERSION }}-unsigned.ipa
           fail_on_unmatched_files: true
           make_latest: "true"
