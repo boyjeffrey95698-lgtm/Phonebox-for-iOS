@@ -21,9 +21,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "IPA version (MARKETING_VERSION), e.g. 0.1.6"
+        description: "IPA version (MARKETING_VERSION), e.g. 0.1.7"
         required: false
-        default: "0.1.6"
+        default: "0.1.7"
       upstream_ref:
         description: "Upstream branch, tag or commit to build (empty = main)"
         required: false
@@ -91,7 +91,7 @@ jobs:
         run: |
           set -eu
           v="${{ inputs.version }}"
-          [ -n "$v" ] || v=0.1.6
+          [ -n "$v" ] || v=0.1.7
           echo "IPA_VERSION=$v" >> "$GITHUB_ENV"
           python3 - "$v" <<'PY'
           import re, sys
@@ -100,7 +100,7 @@ jobs:
           text = open(path).read()
           for key in ("CFBundleShortVersionString", "MARKETING_VERSION"):
               text = re.sub(rf'{key}: "[^"]*"', f'{key}: "{v}"', text, count=1)
-          text = re.sub(r'CFBundleDisplayName: "[^"]*"', 'CFBundleDisplayName: "Phonebox for iOS"', text, count=1)
+          text = re.sub(r'CFBundleDisplayName:.*', 'CFBundleDisplayName: "Phonebox for iOS"', text, count=1)
           text = re.sub(r'CFBundleVersion: "[^"]*"', 'CFBundleVersion: "1"', text, count=1)
           text = re.sub(r'CURRENT_PROJECT_VERSION: "[^"]*"', 'CURRENT_PROJECT_VERSION: "1"', text, count=1)
           if "ASSETCATALOG_COMPILER_APPICON_NAME" not in text:
