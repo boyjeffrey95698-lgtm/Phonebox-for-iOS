@@ -5,7 +5,6 @@
 >
 > **本仓库相对上游的改动：**
 > - 新增 [`.github/workflows/ios-ipa.yml`](.github/workflows/ios-ipa.yml)：在 GitHub Actions 的 macOS runner 上克隆上游源码，编译上游实验性的 iOS 客户端（`ios/PhoneBox`，SwiftUI + `WKWebView`），打包成**未签名 IPA**，并自动发布到本仓库的 [Releases](../../releases)。每次构建都直接拉取上游 `main`（也可以在 `upstream_ref` 里指定 tag 或 commit）。
-> - 新增 [`iOS-IPA-自动构建说明.md`](iOS-IPA-自动构建说明.md)：说明如何手动触发构建、发布新版本、在 iPhone 上重签安装。
 > - 内置**绝区零（ZZZ）主题**：由 [`tools/build-zzz-pages.py`](tools/build-zzz-pages.py) 从 [zaughterCoding/zzz-phonebox-style](https://github.com/zaughterCoding/zzz-phonebox-style)（MIT，固定提交 `adaa856d`）生成内嵌资源页面，再由 [`tools/apply-zzz-theme.py`](tools/apply-zzz-theme.py) 叠加到上游最新源码上，见 [`ZZZ主题说明.md`](ZZZ主题说明.md)。
 > - 仓库里的源码快照来自较早的上游版本；Actions 每次构建都会克隆上游最新 `main` 再打主题补丁。下方 README 为上游原文，其中的链接与下载地址均指向上游项目。
 >
